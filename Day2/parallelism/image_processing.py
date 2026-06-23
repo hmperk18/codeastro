@@ -80,5 +80,25 @@ print('1 image/1 process: {:.2f} seconds'.format(single_time))
 # as you increase the number of processes you use?
 # we recommend you use multiprocessing pool for this task
 if __name__ == "__main__":
-    print("TODO")
-    pass
+
+    def process_one(index):
+        with fits.open(fileformat.format(ny, nx, index)) as hdulist:
+            data = hdulist[0].data
+            filt_data = process_image(data)
+        return index
+    
+    pool = mp.Pool(processes=4)
+
+    pool_jobs = []
+    for i in range(25):
+        task = pool.apply_async(process_one, (i,))
+        pool_jobs.append(task)
+        print("Created job {0}".format(i))
+    
+    for i, task in enumerate(pool_jobs):
+        result = task.get()
+        print("Job result {0}. First value is {1}".format(i, result.ravel()[0]))
+
+    # Close the pool and wait for the work to finish
+    pool.close()
+    pool.join()
